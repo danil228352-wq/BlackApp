@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>BlackApp Store Kyiv</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
+        
+        :root {
+            --apple-bg: #f5f5f7;
+            --apple-text: #1d1d1f;
+        }
+
+        body { 
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; 
+            background-color: var(--apple-bg); 
+            color: var(--apple-text);
+            -webkit-font-smoothing: antialiased;
+            overflow-x: hidden;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .apple-blur { 
+            backdrop-filter: saturate(180%) blur(20px); 
+            background-color: rgba(255, 255, 255, 0.85); 
+        }
+
+        .hide-scrollbar::-webkit-scrollbar { display: none; }
+        .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        .product-card {
+            transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .card-shadow {
+            box-shadow: 0 8px 30px rgba(0,0,0,0.04);
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .animate-fade { animation: fadeIn 0.6s ease-out forwards; }
+        
+        .footer-link {
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+        .footer-link:hover {
+            color: #2563eb;
+            transform: translateX(4px);
+        }
+
+        .logo-img {
+            object-fit: contain;
+            filter: drop-shadow(0 4px 6px rgba(0,0,0,0.08));
+            transition: transform 0.3s ease;
+        }
+        .logo-container:hover .logo-img {
+            transform: scale(1.05);
+        }
+
+        .modal-overlay {
+            background-color: rgba(0, 0, 0, 0.4);
+            backdrop-filter: blur(8px);
+        }
+
+        .color-dot {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: 2px solid white;
+            box-shadow: 0 0 0 2px transparent;
+        }
+        .color-dot.active {
+            box-shadow: 0 0 0 2px #2563eb;
+            transform: scale(1.1);
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+
+        const CUSTOM_LOGO_NO_BG = "https://i.postimg.cc/ZRsR6y4X/C7D93573-FAA4-4087-B56D-53E9571B2CDD.png";
+        const TELEGRAM_LINK = "https://t.me/cpmdanil777";
+        const STORE_NAME = "BlackApp"; 
+
+        const Icon = ({ name, size = 24, className = "" }) => {
+            useEffect(() => {
+                if (window.lucide) window.lucide.createIcons();
+            }, [name]);
+            return <i data-lucide={name} className={className} style={{ width: size, height: size }}></i>;
+        };
+
+        const Logo = ({ size = 44, className = "" }) => (
+            <img src={CUSTOM_LOGO_NO_BG} alt={`${STORE_NAME} Logo`} className={`logo-img ${className}`} style={{ width: size, height: size }} />
+        );
+
+        const InfoModal = ({ isOpen, onClose, type }) => {
+            if (!isOpen) return null;
+
+            const content = {
+                delivery: {
+                    title: "Доставка по Киеву",
+                    icon: "truck",
+                    text: "Мы понимаем, как важно получить новый iPhone быстро. Наша курьерская служба работает по всему Киеву.",
+                    details: [
+                        "Экспресс-доставка: в течение 2 часов.",
+                        "Стоимость: Бесплатно при заказе от 10 000₴.",
+                        "Время работы: ежедневно с 10:00 до 21:00.",
+                        "Проверка при получении: курьер подождет, пока вы распакуете и активируете устройство."
+                    ]
+                },
+                warranty: {
+                    title: "Гарантия AppleCare",
+                    icon: "shield-check",
+                    text: `В ${STORE_NAME} вы получаете только официальную гарантию от производителя и расширенный сервис от нас.`,
+                    details: [
+                        "Официальная гарантия: 12 месяцев от Apple.",
+                        "Подменный фонд: выдаем телефон на время ремонта.",
+                        "Техподдержка 24/7: персональный менеджер в Telegram.",
+                        "Скидка 30% на замену стекла в течение первого года."
+                    ]
+                },
+                tradein: {
+                    title: "Программа Trade-in",
+                    icon: "refresh-cw",
+                    text: "Обновитесь до последнего iPhone за считанные минуты. Мы оцениваем ваше старое устройство по самой высокой цене в Киеве.",
+                    details: [
+                        "Быстрая оценка: всего за 10 минут в магазине.",
+                        "Выкупная стоимость: до 80% от рыночной цены.",
+                        "Перенос данных: бесплатно поможем перенести всё на новый iPhone.",
+                        "Доплата: возможна наличными или в рассрочку."
+                    ]
+                }
+            }[type];
+
+            return (
+                <div className="fixed inset-0 z-[300] flex items-center justify-center px-4 modal-overlay animate-fade">
+                    <div className="bg-white w-full max-w-lg rounded-[3rem] overflow-hidden shadow-2xl relative">
+                        <button onClick={onClose} className="absolute top-6 right-6 p-2 bg-gray-100 rounded-full hover:bg-gray-200 transition-colors z-10">
+                            <Icon name="x" size={24} />
+                        </button>
+                        <div className="p-10">
+                            <div className="w-16 h-16 bg-blue-600/10 text-blue-600 rounded-2xl flex items-center justify-center mb-6">
+                                <Icon name={content.icon} size={32} />
+                            </div>
+                            <h2 className="text-3xl font-black mb-4 tracking-tighter">{content.title}</h2>
+                            <p className="text-gray-500 mb-8 font-medium leading-relaxed">{content.text}</p>
+                            <ul className="space-y-4 mb-10">
+                                {content.details.map((item, i) => (
+                                    <li key={i} className="flex items-start space-x-3">
+                                        <div className="w-2 h-2 bg-blue-600 rounded-full mt-2 flex-shrink-0" />
+                                        <span className="text-sm font-bold text-gray-700">{item}</span>
+                                    </li>
+                                ))}
+                            </ul>
+                            <a href={TELEGRAM_LINK} target="_blank" className="block w-full py-5 bg-blue-600 text-white rounded-2xl font-black text-center shadow-xl shadow-blue-600/20 active:scale-95 transition-all">
+                                Уточнить детали в Telegram
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const HeroSlider = ({ onShop }) => {
+            const [current, setCurrent] = useState(0);
+            const slides = [
+                {
+                    categoryId: 'smartphones',
+                    title: "iPhone 17 Pro",
+                    subtitle: "Cosmic Orange",
+                    desc: "Раскаленный дизайн. Невероятная мощь. Ограниченная серия.",
+                    btnText: "Купить сейчас",
+                    bg: "linear-gradient(135deg, #450a0a 0%, #991b1b 100%)",
+                    image: "https://i.postimg.cc/T3qhCYXN/iphone-17-space-black-3-700x700.png",
+                    tag: "NEW 2026"
+                },
+                {
+                    categoryId: 'laptops',
+                    title: "MacBook Neo",
+                    subtitle: "Indigo",
+                    desc: "MacBook Neo. Максимум мощности. Ноль лишних деталей.",
+                    btnText: "Смотреть Mac",
+                    bg: "linear-gradient(135deg, #1e1b4b 0%, #312e81 100%)",
+                    image: "https://i.postimg.cc/BbFwD6zC/Dizajn-bez-nazvi.png",
+                    tag: "New MacBook"
+                }
+            ];
+
+            useEffect(() => {
+                const timer = setInterval(() => {
+                    setCurrent(prev => (prev + 1) % slides.length);
+                }, 5000);
+                return () => clearInterval(timer);
+            }, []);
+
+            return (
+                <div className="relative w-full h-[320px] md:h-[400px] rounded-[3rem] overflow-hidden shadow-2xl group cursor-pointer">
+                    {slides.map((slide, index) => (
+                        <div 
+                            key={index}
+                            className={`absolute inset-0 transition-all duration-1000 ease-in-out flex items-center px-8 md:px-16 ${index === current ? 'opacity-100 translate-x-0' : 'opacity-0 translate-x-full'}`}
+                            style={{ background: slide.bg, display: index === current ? 'flex' : 'none' }}
+                        >
+                            <div className="relative z-10 max-w-lg space-y-4 text-white animate-fade">
+                                <span className="inline-block bg-white/10 backdrop-blur-md text-[10px] font-black uppercase tracking-[0.3em] px-4 py-2 rounded-full border border-white/10">
+                                    {slide.tag}
+                                </span>
+                                <h2 className="text-4xl md:text-6xl font-black leading-none tracking-tighter">
+                                    {slide.title}<br/>
+                                    <span className="text-orange-400">{slide.subtitle}</span>
+                                </h2>
+                                <p className="text-gray-300 text-sm md:text-lg font-medium leading-tight max-w-xs">
+                                    {slide.desc}
+                                </p>
+                                <button onClick={(e) => { e.stopPropagation(); onShop(slide.categoryId); }} className="px-8 py-4 bg-white text-black rounded-2xl font-black text-sm shadow-xl active:scale-95 transition-all">
+                                    {slide.btnText}
+                                </button>
+                            </div>
+                            <div className="absolute right-[-10%] md:right-0 top-0 bottom-0 w-1/2 flex items-center justify-center opacity-40 md:opacity-100">
+                                <img src={slide.image} className="max-h-[85%] object-contain drop-shadow-[0_20px_50px_rgba(0,0,0,0.5)]" alt={slide.title} />
+                            </div>
+                        </div>
+                    ))}
+                </div>
+            );
+        };
+
+        const App = () => {
+            const [activeTab, setActiveTab] = useState('home'); 
+            const [activeCategory, setActiveCategory] = useState('smartphones');
+            const [selectedProduct, setSelectedProduct] = useState(null);
+            const [isMenuOpen, setIsMenuOpen] = useState(false);
+            const [cart, setCart] = useState([]);
+            const [showCart, setShowCart] = useState(false);
+            const [infoModal, setInfoModal] = useState({ open: false, type: null });
+
+            const [productColor, setProductColor] = useState("");
+            const [productStorage, setProductStorage] = useState("");
+
+            useEffect(() => {
+                if (selectedProduct) {
+                    setProductColor(selectedProduct.colors?.[0]?.name || "");
+                    setProductStorage(selectedProduct.storage?.[0] || "");
+                }
+            }, [selectedProduct]);
+
+            const categories = [
+                { id: 'smartphones', name: 'iPhone', icon: 'smartphone' },
+                { id: 'laptops', name: 'Mac', icon: 'laptop' },
+                { id: 'tablets', name: 'iPad', icon: 'tablet' },
+                { id: 'watches', name: 'Watch', icon: 'watch' },
+                { id: 'audio', name: 'AirPods', icon: 'headphones' },
+            ];
+
+            const products = {
+                smartphones: [
+                    { 
+                        id: 'iph-17-', 
+                        name: 'iPhone 17 Lavand ', 
+                        price: 999, 
+                        image: 'https://i.postimg.cc/Gmb79T8d/17-lava-2-removebg-preview.png', 
+                        desc: 'Эксклюзивный дизайн Lava Edition.', 
+                        specs: {'Экран': '6.9" ProMotion', 'Чип': 'A19 Pro', 'Камера': '48MP Triple'},
+                        colors: [{name: 'Lava Red', hex: '#991b1b'}, {name: 'Obsidian', hex: '#1d1d1f'}],
+                        storage: ['256GB', '512GB', '1TB']
+                    },
+                    { 
+                        id: 'iph-17-mist', 
+                        name: 'iPhone 17 Mist Blue', 
+                        price: 1199, 
+                        image: 'https://i.postimg.cc/T320T8S4/17-mist-blue-3-removebg-preview.png', 
+                        desc: 'Нежный и мощный. Самый тонкий в линейке.', 
+                        specs: {'Экран': '6.7" OLED', 'Чип': 'A19', 'Вес': '180г'},
+                        colors: [{name: 'Mist Blue', hex: '#cbd5e1'}, {name: 'Silver', hex: '#f8fafc'}],
+                        storage: ['128GB', '256GB', '512GB']
+                    },
+                    { 
+                        id: 'iph-classic-1', 
+                        name: 'iPhone 17 pro Orange', 
+                        price: 999, 
+                        image: 'https://i.postimg.cc/YqMfxKpM/images.jpg', 
+                        desc: 'Классическое золото.', 
+                        specs: {'Экран': '6.1"', 'Чип': 'A18'},
+                        colors: [{name: 'Gold', hex: '#fcd34d'}],
+                        storage: ['128GB', '256GB']
+                    },
+                    { 
+                        id: 'iph-classic-2', 
+                        name: 'iPhone 17 Pro Max ', 
+                        price: 999, 
+                        image: 'https://i.postimg.cc/XNc9qHw4/IMAGE-2025-09-14-23-00-19.jpg', 
+                        desc: 'Глубокий синий оттенок.', 
+                        specs: {'Экран': '6.1"', 'Камера': '48MP'},
+                        colors: [{name: 'Deep Blue', hex: '#1e3a8a'}],
+                        storage: ['128GB', '256GB']
+                    },
+                    { 
+                        id: 'iph-special-3', 
+                        name: 'iPhone 17e ', 
+                        price: 1299, 
+                        image: 'https://i.postimg.cc/x1FvYXLM/images-1.jpg', 
+                        desc: 'Профессиональная серия в серебре.', 
+                        specs: {'Чип': 'A18 Pro', 'Zoom': '5x'},
+                        colors: [{name: 'Silver', hex: '#e2e8f0'}],
+                        storage: ['256GB', '512GB', '1TB']
+                    }
+                ],
+                laptops: [
+                    { 
+                        id: 'mac-indigo', 
+                        name: 'MacBook Neo Silver', 
+                        price: 899, 
+                        image: 'https://i.postimg.cc/1z0sZqq8/Dizajn-bez-nazvi-3-kopia.png', 
+                        desc: 'Ультимативная мощь в цвете Indigo.',
+                        specs: {'Чип': 'M4 Max', 'RAM': '32GB+', 'SSD': '1TB'},
+                        colors: [{name: 'Indigo', hex: '#312e81'}, {name: 'Graphite', hex: '#1f2937'}],
+                        storage: ['1TB', '2TB', '4TB']
+                    },
+                    { 
+                        id: 'mac-indigo', 
+                        name: 'MacBook Neo Indigo', 
+                        price: 949, 
+                        image: 'https://i.postimg.cc/HnkPPtn3/neo-indigo-4.png', 
+                        desc: 'Ультимативная мощь в цвете Indigo.',
+                        specs: {'Чип': 'M4 Max', 'RAM': '32GB+', 'SSD': '1TB'},
+                        colors: [{name: 'Indigo', hex: '#312e81'}, {name: 'Graphite', hex: '#1f2937'}],
+                        storage: ['1TB', '2TB', '4TB']
+                    },
+],
+                tablets: [
+                    { id: 'ipad-pro', name: 'iPad Pro M4', price: 1099, image: 'https://www.istore.ua/upload/iblock/c15/y9y1g20537e3d1p83f8n93w1e72m370c/ipad_pro_11_m4_silver_is.png', desc: 'Ультратонкий OLED дисплей.', specs: {'Чип': 'M4'}, colors: [{name: 'Silver', hex: '#e2e8f0'}], storage: ['256GB', '512GB']}
+                ],
+                watches: [
+                    { id: 'watch-u2', name: 'Watch Ultra 2', price: 799, image: 'https://istories.com.ua/20063-large_default/apple-watch-ultra-2-49mm-gps-lte-titanium-case-with-blue-ocean-band-.jpg', desc: 'Для экстремальных условий.', specs: {'Корпус': 'Titanium'}, colors: [{name: 'Titanium', hex: '#b9b7b4'}], storage: ['64GB']}
+                ],
+                audio: [
+                    { id: 'airpods-max', name: 'AirPods Max 2', price: 549, image: 'https://www.istore.ua/upload/iblock/17d/k72a5cqiua9mhpi0vosouoq1yreuy0ap/MWW63_3_is.png', desc: 'Идеальный звук.', specs: {'Звук': 'Hi-Res'}, colors: [{name: 'Space Gray', hex: '#1d1d1f'}], storage: ['Standard']}
+                ]
+            };
+
+            const addToCart = (product) => {
+                const item = {
+                    ...product,
+                    selectedColor: productColor,
+                    selectedStorage: productStorage,
+                    cartId: Date.now()
+                };
+                setCart([...cart, item]);
+                setShowCart(true);
+            };
+
+            const Footer = () => (
+                <footer className="bg-white border-t border-gray-100 pt-16 pb-32 px-6 mt-10">
+                    <div className="max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-12">
+                        <div className="space-y-6">
+                            <div className="flex items-center space-x-4 logo-container">
+                                <Logo size={50} />
+                                <span className="font-black text-2xl tracking-tighter italic text-blue-600">{STORE_NAME}</span>
+                            </div>
+                            <p className="text-gray-400 text-sm leading-relaxed max-w-[240px]">
+                                Ваш премиальный дилер Apple в самом сердце Киева. Только оригинальная техника и лучший сервис.
+                            </p>
+                        </div>
+                        <div className="space-y-6">
+                            <h4 className="font-black text-xs uppercase tracking-widest text-gray-400">Контакты</h4>
+                            <div className="space-y-4">
+                                <div className="flex items-start space-x-3">
+                                    <Icon name="map-pin" size={18} className="text-blue-600 mt-0.5" />
+                                    <div><p className="font-bold text-sm">Киев, Крещатик 22</p></div>
+                                </div>
+                                <div className="flex items-start space-x-3">
+                                    <Icon name="phone" size={18} className="text-blue-600 mt-0.5" />
+                                    <p className="font-bold text-sm">+380 44 123 45 67</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div className="space-y-6 text-sm font-bold">
+                            <button onClick={() => setInfoModal({open: true, type: 'delivery'})} className="footer-link block">Доставка в Киеве</button>
+                            <button onClick={() => setInfoModal({open: true, type: 'warranty'})} className="footer-link block">Гарантия AppleCare</button>
+                            <button onClick={() => setInfoModal({open: true, type: 'tradein'})} className="footer-link block">Программа Trade-in</button>
+                        </div>
+                    </div>
+                </footer>
+            );
+
+            const HomePage = () => (
+                <div className="space-y-12 pb-20 animate-fade">
+                    <HeroSlider onShop={(catId) => { setActiveTab('shop'); setActiveCategory(catId); }} />
+                    <section>
+                        <div className="flex justify-between items-end mb-8 px-4">
+                            <div>
+                                <h3 className="text-4xl font-black tracking-tight">Популярное</h3>
+                                <p className="text-gray-400 text-sm font-medium">Хиты этой недели</p>
+                            </div>
+                        </div>
+                        <div className="flex space-x-6 overflow-x-auto hide-scrollbar pb-8 px-4">
+                            {products.smartphones.slice(0, 4).map(p => (
+                                <div key={p.id} onClick={() => {setSelectedProduct(p); setActiveTab('shop')}} className="product-card min-w-[300px] bg-white p-8 rounded-[3rem] card-shadow border border-white active:scale-95 cursor-pointer">
+                                    <div className="h-56 flex items-center justify-center mb-8">
+                                        <img src={p.image} className="max-h-full object-contain drop-shadow-xl" alt={p.name} />
+                                    </div>
+                                    <h4 className="font-bold text-xl mb-1">{p.name}</h4>
+                                    <div className="flex items-center justify-between mt-4">
+                                        <p className="text-blue-600 font-black text-2xl">${p.price}</p>
+                                        <div className="w-12 h-12 bg-gray-50 rounded-2xl flex items-center justify-center text-blue-600"><Icon name="arrow-right" size={20} /></div>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    </section>
+                    <Footer />
+                </div>
+            );
+
+            const ProductDetail = () => (
+                <div className="animate-fade pb-20 px-4">
+                    <button onClick={() => setSelectedProduct(null)} className="flex items-center text-gray-400 mb-8 font-black text-xs uppercase tracking-widest">
+                        <Icon name="chevron-left" className="mr-1" size={16} /> Назад
+                    </button>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
+                        <div className="bg-white rounded-[4rem] p-12 card-shadow flex items-center justify-center border border-white">
+                            <img src={selectedProduct.image} className="w-full h-auto max-h-[500px] object-contain drop-shadow-2xl" alt={selectedProduct.name} />
+                        </div>
+                        <div className="space-y-10">
+                            <div>
+                                <h1 className="text-5xl font-black tracking-tighter mb-2">{selectedProduct.name}</h1>
+                                <p className="text-3xl font-black text-blue-600">${selectedProduct.price}</p>
+                            </div>
+                            <div className="space-y-4">
+                                <p className="text-xs font-black uppercase text-gray-400 tracking-widest">Цвет: <span className="text-black ml-1">{productColor}</span></p>
+                                <div className="flex space-x-4">
+                                    {selectedProduct.colors.map(c => (
+                                        <div key={c.name} className={`color-dot ${productColor === c.name ? 'active' : ''}`} style={{backgroundColor: c.hex}} onClick={() => setProductColor(c.name)} />
+                                    ))}
+                                </div>
+                            </div>
+                            {selectedProduct.storage.length > 1 && (
+                                <div className="space-y-4">
+                                    <p className="text-xs font-black uppercase text-gray-400 tracking-widest">Объем памяти</p>
+                                    <div className="flex flex-wrap gap-3">
+                                        {selectedProduct.storage.map(s => (
+                                            <button key={s} onClick={() => setProductStorage(s)} className={`px-6 py-3 rounded-2xl font-bold text-sm transition-all border-2 ${productStorage === s ? 'border-blue-600 bg-blue-600 text-white shadow-lg' : 'border-gray-100 bg-white text-gray-600'}`}>
+                                                {s}
+                                            </button>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
+                            <div className="bg-white rounded-[3rem] p-8 card-shadow border border-white">
+                                <h3 className="font-black text-xs uppercase tracking-widest text-gray-400 mb-6">Характеристики</h3>
+                                <div className="space-y-4">
+                                    {Object.entries(selectedProduct.specs).map(([key, val]) => (
+                                        <div key={key} className="flex justify-between border-b border-gray-50 pb-3">
+                                            <span className="text-gray-400 font-medium text-sm">{key}</span>
+                                            <span className="font-bold text-sm">{val}</span>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                            <button onClick={() => addToCart(selectedProduct)} className="w-full py-7 bg-blue-600 text-white rounded-[2rem] font-black text-xl shadow-2xl shadow-blue-600/30 active:scale-95 transition-all">
+                                Добавить в корзину
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            );
+
+            return (
+                <div className="min-h-screen flex flex-col bg-[#f5f5f7]">
+                    <div className={`fixed inset-0 z-[100] transition-opacity duration-500 ${isMenuOpen ? 'bg-black/60 backdrop-blur-md' : 'opacity-0 pointer-events-none'}`} onClick={() => setIsMenuOpen(false)} />
+                    <aside className={`fixed top-0 left-0 bottom-0 z-[110] w-[320px] bg-white transition-transform duration-700 cubic-bezier(0.16, 1, 0.3, 1) transform overflow-y-auto ${isMenuOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full'}`}>
+                        <div className="p-10 flex flex-col h-full text-[#1d1d1f]">
+                            <div className="flex items-center justify-between mb-16">
+                                <Logo size={56} />
+                                <button onClick={() => setIsMenuOpen(false)} className="p-3 bg-gray-50 rounded-full"><Icon name="x" size={24} /></button>
+                            </div>
+                            <nav className="space-y-3">
+                                <button onClick={() => {setActiveTab('home'); setIsMenuOpen(false)}} className={`w-full flex items-center space-x-5 px-6 py-5 rounded-[1.5rem] transition-all ${activeTab === 'home' ? 'bg-blue-600 text-white' : 'text-gray-600'}`}>
+                                    <Icon name="home" size={22} /> <span className="font-black">Главная</span>
+                                </button>
+                                <div className="pt-10 pb-4 px-6 text-[10px] font-black uppercase text-gray-400 tracking-widest">Каталог</div>
+                                {categories.map(c => (
+                                    <button key={c.id} onClick={() => {setActiveTab('shop'); setActiveCategory(c.id); setSelectedProduct(null); setIsMenuOpen(false)}} className={`w-full flex items-center space-x-5 px-6 py-5 rounded-[1.5rem] transition-all ${activeTab === 'shop' && activeCategory === c.id ? 'bg-blue-600 text-white' : 'text-gray-600'}`}>
+                                        <Icon name={c.icon} size={22} /> <span className="font-black">{c.name}</span>
+                                    </button>
+                                ))}
+                            </nav>
+                        </div>
+                    </aside>
+                    <header className="sticky top-0 z-50 apple-blur border-b border-gray-100/30 h-20 px-8 flex items-center justify-between">
+                        <button onClick={() => setIsMenuOpen(true)} className="p-3 hover:bg-gray-100 rounded-2xl"><Icon name="menu" size={28} /></button>
+                        <div className="flex items-center cursor-pointer" onClick={() => {setActiveTab('home'); setSelectedProduct(null)}}>
+                            <Logo size={42} className="mr-3" />
+                            <span className="font-black text-lg tracking-tighter italic">{STORE_NAME}</span>
+                        </div>
+                        <button onClick={() => setShowCart(true)} className="relative p-3 hover:bg-gray-100 rounded-2xl">
+                            <Icon name="shopping-bag" size={28} />
+                            {cart.length > 0 && <span className="absolute top-2 right-2 bg-blue-600 text-white text-[10px] font-black w-5 h-5 rounded-full flex items-center justify-center border-2 border-white">{cart.length}</span>}
+                        </button>
+                    </header>
+                    <main className="flex-1 max-w-6xl mx-auto w-full pt-8">
+                        {activeTab === 'home' ? <HomePage /> : (selectedProduct ? <ProductDetail /> : (
+                            <div className="animate-fade px-4 pb-20">
+                                <h1 className="text-6xl font-black tracking-tighter mb-12 px-4">{categories.find(c => c.id === activeCategory)?.name}</h1>
+                                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+                                    {(products[activeCategory] || []).map(p => (
+                                        <div key={p.id} onClick={() => setSelectedProduct(p)} className="product-card bg-white p-8 rounded-[3.5rem] card-shadow border border-white active:scale-95 cursor-pointer">
+                                            <div className="aspect-square flex items-center justify-center mb-8">
+                                                <img src={p.image} className="max-h-full object-contain drop-shadow-xl" alt={p.name} />
+                                            </div>
+                                            <h3 className="text-2xl font-black mb-2">{p.name}</h3>
+                                            <div className="flex justify-between items-center mt-6">
+                                                <span className="text-2xl font-black text-blue-600">${p.price}</span>
+                                                <div className="w-12 h-12 rounded-2xl bg-blue-600 flex items-center justify-center text-white"><Icon name="plus" size={24} /></div>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                                <Footer />
+                            </div>
+                        ))}
+                    </main>
+                    {showCart && (
+                        <div className="fixed inset-0 z-[200] flex justify-end">
+                            <div className="absolute inset-0 bg-black/40 backdrop-blur-md" onClick={() => setShowCart(false)} />
+                            <div className="relative w-full max-w-[400px] bg-white h-full p-10 flex flex-col shadow-2xl">
+                                <div className="flex justify-between items-center mb-12">
+                                    <h2 className="text-4xl font-black tracking-tighter">Корзина</h2>
+                                    <button onClick={() => setShowCart(false)} className="p-3 bg-gray-50 rounded-full"><Icon name="x" size={28} /></button>
+                                </div>
+                                <div className="flex-1 overflow-y-auto space-y-6 hide-scrollbar">
+                                    {cart.length === 0 ? <p className="text-center text-gray-300 font-bold py-20 italic">Пусто</p> : cart.map((item) => (
+                                        <div key={item.cartId} className="flex items-center space-x-4 border-b border-gray-50 pb-6">
+                                            <img src={item.image} className="w-16 h-16 object-contain" />
+                                            <div className="flex-1">
+                                                <p className="font-black text-sm">{item.name}</p>
+                                                <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">{item.selectedColor} • {item.selectedStorage}</p>
+                                                <p className="text-blue-600 font-black text-lg mt-1">${item.price}</p>
+                                            </div>
+                                            <button onClick={() => setCart(cart.filter(i => i.cartId !== item.cartId))} className="text-gray-200"><Icon name="trash-2" size={18} /></button>
+                                        </div>
+                                    ))}
+                                </div>
+                                {cart.length > 0 && (
+                                    <div className="pt-8 border-t border-gray-50 space-y-4">
+                                        <div className="flex justify-between items-end">
+                                            <span className="font-black text-xs text-gray-400 uppercase">Итого:</span>
+                                            <span className="text-4xl font-black text-blue-600">${cart.reduce((s, i) => s + i.price, 0)}</span>
+                                        </div>
+                                        <a href={TELEGRAM_LINK} target="_blank" className="block w-full py-6 bg-black text-white rounded-2xl font-black text-center uppercase tracking-widest text-xs">Купить в Telegram</a>
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+                    )}
+                    <InfoModal isOpen={infoModal.open} type={infoModal.type} onClose={() => setInfoModal({open: false, type: null})} />
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
